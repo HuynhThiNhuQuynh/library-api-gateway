@@ -1,0 +1,31 @@
+# ==========================================================
+# APPLICATION-LAN.YML - LIBHUB API GATEWAY
+#
+# Vai trò:
+# - Cấu hình môi trường tích hợp qua mạng LAN.
+# - Cho phép client trong mạng LAN kết nối Gateway.
+# - Lấy địa chỉ microservice từ biến môi trường.
+# - Không cố định địa chỉ IP của các thành viên.
+# ==========================================================
+
+server:
+  address: 0.0.0.0
+
+libhub:
+  services:
+
+    # Địa chỉ User Service trong mạng LAN.
+    user:
+      base-url: ${USER_SERVICE_URL}
+
+    # Địa chỉ Book Service trong mạng LAN.
+    book:
+      base-url: ${BOOK_SERVICE_URL}
+
+    # Địa chỉ Borrow Service trong mạng LAN.
+    borrow:
+      base-url: ${BORROW_SERVICE_URL}
+
+    # Địa chỉ Admin Service trong mạng LAN.
+    admin:
+      base-url: ${ADMIN_SERVICE_URL}

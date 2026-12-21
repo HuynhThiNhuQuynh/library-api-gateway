@@ -1,0 +1,35 @@
+# ==========================================================
+# APPLICATION-LOCAL.YML - LIBHUB API GATEWAY
+#
+# Vai trò:
+# - Cấu hình môi trường phát triển trên máy cá nhân.
+# - Khai báo địa chỉ của 4 microservice.
+# - Cho phép ghi đè địa chỉ bằng biến môi trường.
+# ==========================================================
+
+server:
+  # Chỉ tiếp nhận kết nối trên máy tính hiện tại.
+  address: 127.0.0.1
+
+libhub:
+  services:
+
+    # User & Wallet Service
+    user:
+      base-url: ${USER_SERVICE_URL:http://127.0.0.1:5001}
+
+    # Book & E-Reading Service
+    book:
+      base-url: ${BOOK_SERVICE_URL:http://127.0.0.1:3002}
+
+    # Borrow & Return Service
+    borrow:
+      base-url: ${BORROW_SERVICE_URL:http://127.0.0.1:5003}
+
+    # System Admin Service
+    admin:
+      base-url: ${ADMIN_SERVICE_URL:http://127.0.0.1:4000}
+
+  # Dev server Web thường chạy 5173 (Vite) hoặc 3000.
+  operations:
+    cors-allowed-origins: ${GATEWAY_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000}

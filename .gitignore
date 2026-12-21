@@ -1,0 +1,52 @@
+# Build artifacts / generated files
+target/
+build/
+dist/
+*.class
+*.jar
+*.war
+*.zip
+HELP.md
+
+# IDE and operating system
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.apt_generated/
+.factorypath
+.springBeans
+.sts4-cache/
+.DS_Store
+Thumbs.db
+
+# Real local configuration (keep only the template)
+.env*
+!.env.example
+application-private.yml
+application-private.yaml
+application-secrets.yml
+application-secrets.yaml
+
+# Credentials / TLS / keys — store outside the repository
+.secrets/
+secrets/
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx
+*.crt
+*.cer
+*.der
+
+# Sensitive exports / runtime traces
+*.postman_environment.json
+*.postman_globals.json
+logs/
+*.log
+*.hprof

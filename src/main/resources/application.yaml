@@ -1,0 +1,66 @@
+# ==========================================================
+# APPLICATION.YAML - LIBHUB API GATEWAY
+#
+# Vai trò:
+# - Chứa các cấu hình dùng chung cho mọi môi trường.
+# - Thiết lập cổng hoạt động của API Gateway.
+# - Xác định môi trường mặc định.
+# - Cấu hình giám sát trạng thái ứng dụng.
+# ==========================================================
+
+server:
+  forward-headers-strategy: none
+  # Cho phép thay đổi port thông qua biến môi trường.
+  # Nếu không khai báo, sử dụng port 8080.
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-exception: false
+      include-path: never
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:15s}
+            wiretap: false
+  application:
+    name: library-api-gateway
+
+  profiles:
+    # Mặc định sử dụng môi trường phát triển Local.
+    default: local
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+  endpoint:
+    health:
+      show-details: never
+
+# ==========================================================
+# XÁC THỰC GATEWAY (GW-04 đến GW-07)
+# Không lưu giá trị API Key/RSA private key trong repository.
+# Thiếu key hoặc Public Key không hợp lệ: từ chối khởi động.
+# ==========================================================
+libhub:
+  security:
+    public-key-location: ${JWT_PUBLIC_KEY_LOCATION:}
+    introspection-key: ${GATEWAY_TO_USER_KEY:}
+    introspection-timeout: ${GATEWAY_INTROSPECTION_TIMEOUT:3s}
+
+
+  # Giới hạn theo IP peer, áp dụng với từng Gateway instance.
+  operations:
+    cors-allowed-origins: ${GATEWAY_CORS_ALLOWED_ORIGINS:}
+    requests-per-minute: ${GATEWAY_REQUESTS_PER_MINUTE:240}
+    auth-requests-per-minute: ${GATEWAY_AUTH_REQUESTS_PER_MINUTE:30}
+    max-tracked-clients: ${GATEWAY_MAX_TRACKED_CLIENTS:4096}

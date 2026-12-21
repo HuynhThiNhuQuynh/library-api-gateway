@@ -1,0 +1,632 @@
+{
+  "info": {
+    "name": "LibHub - Gateway Full Smoke",
+    "description": "Kiểm thử regression bảo mật và vận hành trên Local E2E. Tất cả 14 request; token chỉ trong collection run. CORS local mặc định cho http://localhost:5173. Các ca 429, 503, 504 được kiểm bằng Maven với stub, không cần tắt service thật.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GW-SEC-01 - Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/actuator/health",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "actuator",
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Gateway UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-02 - Public Books",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/books?page=1&limit=5",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "books"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-03 - Missing Token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/users/me",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users",
+            "me"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Gateway error code\", function () { pm.expect(pm.response.json().messageCode).to.eql(\"AUTHENTICATION_REQUIRED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-04 - Reader Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/auth/login",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{{__gateway_smoke_reader_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const identifier = pm.environment.get(\"reader_identifier\");",
+              "const password = pm.environment.get(\"reader_password\");",
+              "if (!identifier || !password) throw new Error(\"Set reader_identifier and reader_password locally.\");",
+              "pm.variables.set(\"__gateway_smoke_reader_token\", \"\");",
+              "pm.variables.set(\"__gateway_smoke_reader_body\", JSON.stringify({identifier, password}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Login returns access token\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.success).to.eql(true);",
+              "    pm.expect(body.data.accessToken).to.be.a(\"string\").and.not.empty;",
+              "    pm.variables.set(\"__gateway_smoke_reader_token\", body.data.accessToken);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-05 - Reader Profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{__gateway_smoke_reader_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/users/me",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users",
+            "me"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Profile returns success\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-06 - Borrow History",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{__gateway_smoke_reader_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/borrows/me?page=1&limit=5",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "borrows",
+            "me"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Borrow history\", () => pm.expect(pm.response.json().data.items).to.be.an(\"array\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-07 - Reader Forbidden At Gateway",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{__gateway_smoke_reader_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/admin/packages",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "admin",
+            "packages"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+              "pm.test(\"Gateway error code\", function () { pm.expect(pm.response.json().messageCode).to.eql(\"ACCESS_DENIED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-08 - Admin Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/auth/login",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{{__gateway_smoke_admin_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const identifier = pm.environment.get(\"admin_identifier\");",
+              "const password = pm.environment.get(\"admin_password\");",
+              "if (!identifier || !password) throw new Error(\"Set admin_identifier and admin_password locally.\");",
+              "pm.variables.set(\"__gateway_smoke_admin_token\", \"\");",
+              "pm.variables.set(\"__gateway_smoke_admin_body\", JSON.stringify({identifier, password}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Login returns access token\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.success).to.eql(true);",
+              "    pm.expect(body.data.accessToken).to.be.a(\"string\").and.not.empty;",
+              "    pm.variables.set(\"__gateway_smoke_admin_token\", body.data.accessToken);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-09 - Admin Packages",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{__gateway_smoke_admin_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/admin/packages",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "admin",
+            "packages"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"FREE and VIP returned\", () => pm.expect(pm.response.json().data.map(x => x.membershipTier)).to.include.members([\"FREE\",\"VIP\"]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-SEC-10 - Internal API Blocked",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/internal/oauth2/introspect",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "internal",
+            "oauth2",
+            "introspect"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-OPS-01 - Approved Origin and Request ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "http://localhost:5173"
+          },
+          {
+            "key": "X-Request-Id",
+            "value": "client-supplied-test-id"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/books",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "books"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"One approved CORS origin\", () => { const h = pm.response.headers.all().filter(x => x.key.toLowerCase() === \"access-control-allow-origin\"); pm.expect(h.length).to.eql(1); pm.expect(h[0].value).to.eql(\"http://localhost:5173\"); });",
+              "pm.test(\"Gateway generated request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-OPS-02 - Protected API Preflight",
+      "request": {
+        "method": "OPTIONS",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "http://localhost:5173"
+          },
+          {
+            "key": "Access-Control-Request-Method",
+            "value": "GET"
+          },
+          {
+            "key": "Access-Control-Request-Headers",
+            "value": "Authorization"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/users/me",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users",
+            "me"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 or 204\", () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+              "pm.test(\"Approved preflight\", () => pm.expect(pm.response.headers.get(\"Access-Control-Allow-Origin\")).to.eql(\"http://localhost:5173\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-OPS-03 - Unapproved Origin",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "https://not-approved.invalid"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/books",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "books"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"No CORS permission\", () => pm.expect(pm.response.headers.has(\"Access-Control-Allow-Origin\")).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GW-OPS-04 - Unknown Route Envelope",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{gateway_url}}/api/v1/not-a-real-endpoint",
+          "host": [
+            "{{gateway_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "not-a-real-endpoint"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Gateway error code\", () => pm.expect(pm.response.json().messageCode).to.eql(\"ROUTE_NOT_FOUND\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
